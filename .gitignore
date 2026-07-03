@@ -1,0 +1,23 @@
+# Secrets — never commit real keys
+crowdsec/bouncer.key
+*.env
+.env.*
+
+# Runtime logs (generated locally, not part of the template)
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Docker
+*.pid
+
+# OS/editor noise
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,95 @@
+version: "3.8"
+
+# Zero-cost AI-bot / scraper defense stack
+#
+# Traffic flow:
+#   Internet -> nginx (rate limiting, edge rules)
+#            -> Anubis (proof-of-work challenge, blocks headless scrapers)
+#            -> your Flask/Django app (honeypot routes + canary content live here)
+#
+# CrowdSec watches nginx + app logs and feeds a firewall bouncer that
+# auto-bans IPs based on community threat intel + local behavior.
+
+services:
+
+  # --- Proof-of-work gate -------------------------------------------------
+  anubis:
+    image: ghcr.io/techarohq/anubis:latest
+    container_name: anubis
+    restart: unless-stopped
+    environment:
+      # Where Anubis forwards traffic once a client passes the PoW check
+      TARGET: "http://app:8000"
+      # Difficulty of the proof-of-work puzzle. Higher = more expensive for bots,
+      # but adds latency for real users too. 4-5 is a reasonable starting point.
+      DIFFICULTY: "4"
+      BIND: ":8080"
+      METRICS_BIND: ":9090"
+      SERVE_ROBOTS_TXT: "true"
+      POLICY_FNAME: "/data/botPolicy.json"
+    volumes:
+      - ./anubis/botPolicy.json:/data/botPolicy.json:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - app
+
+  # --- Your app (Flask or Django, see flask_app/ or django_app/) ----------
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: app
+    restart: unless-stopped
+    expose:
+      - "8000"
+    volumes:
+      - ./logs:/var/log/app
+
+  # --- nginx edge: rate limiting + log source for CrowdSec ---------------
+  nginx:
+    image: nginx:stable
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - anubis
+
+  # --- CrowdSec: local detection + free community IP reputation ----------
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    container_name: crowdsec
+    restart: unless-stopped
+    environment:
+      COLLECTIONS: "crowdsecurity/nginx crowdsecurity/http-cve crowdsecurity/base-http-scenarios"
+    volumes:
+      - ./logs/nginx:/var/log/nginx:ro
+      - ./logs:/var/log/app:ro
+      - ./crowdsec/acquis.d:/etc/crowdsec/acquis.d:ro
+      - crowdsec-db:/var/lib/crowdsec/data
+    ports:
+      - "6060:6060"   # local API, used by the bouncer below
+
+  # --- CrowdSec firewall bouncer: actually blocks banned IPs at the edge -
+  crowdsec-firewall-bouncer:
+    image: crowdsecurity/cs-firewall-bouncer:latest
+    container_name: crowdsec-firewall-bouncer
+    restart: unless-stopped
+    network_mode: "host"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      BOUNCER_KEY_FILE: "/etc/crowdsec/bouncer.key"
+    volumes:
+      - ./crowdsec/bouncer.key:/etc/crowdsec/bouncer.key:ro
+    depends_on:
+      - crowdsec
+
+volumes:
+  crowdsec-db:
