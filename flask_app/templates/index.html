@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Example Site</title>
+  <style>
+    /* Hides the honeypot link from real users and screen readers alike,
+       while it's still present in the DOM for any scraper that parses
+       raw HTML/CSS rather than rendering it visually. */
+    .hp-hidden {
+      position: absolute;
+      left: -9999px;
+      top: -9999px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Welcome</h1>
+  <p>This is example content. See /pricing for more.</p>
+
+  <!-- Honeypot link: never put this in your sitemap or real nav. -->
+  <a href="/internal/data-export-2024.csv" class="hp-hidden" tabindex="-1" aria-hidden="true">
+    full data export
+  </a>
+
+  <!-- Canary marker, invisible to readers, present in raw HTML -->
+  <!-- {{ canary }} -->
+</body>
+</html>

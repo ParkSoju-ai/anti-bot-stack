@@ -1,0 +1,27 @@
+{
+  "bots": [
+    {
+      "name": "well-behaved-search-engines",
+      "user_agent_regex": "(Googlebot|Bingbot|DuckDuckBot|Applebot)",
+      "action": "ALLOW"
+    },
+    {
+      "name": "known-ai-training-crawlers-declared",
+      "comment": "These identify themselves honestly. Let them through the gate but nginx rate-limits them and your app can still serve them llms.txt / block per-route.",
+      "user_agent_regex": "(GPTBot|ClaudeBot|PerplexityBot|CCBot|Amazonbot|Bytespider)",
+      "action": "CHALLENGE"
+    },
+    {
+      "name": "headless-browsers-and-scraping-frameworks",
+      "comment": "Common headless/automation signatures. Force the hardest challenge.",
+      "user_agent_regex": "(HeadlessChrome|PhantomJS|python-requests|Scrapy|curl|wget|node-fetch|axios|puppeteer|playwright|selenium)",
+      "action": "CHALLENGE"
+    },
+    {
+      "name": "everyone-else",
+      "user_agent_regex": ".*",
+      "action": "CHALLENGE"
+    }
+  ],
+  "dnsbl": false
+}

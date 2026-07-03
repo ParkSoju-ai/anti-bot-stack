@@ -1,0 +1,14 @@
+filenames:
+  - /var/log/nginx/access.log
+  - /var/log/nginx/error.log
+labels:
+  type: nginx
+---
+filenames:
+  - /var/log/app/app.log
+  - /var/log/app/honeypot.log
+labels:
+  type: nginx
+  # Reuse the nginx parser since app.py emits nginx-style log lines for
+  # the honeypot hit — CrowdSec's nginx scenarios will pick up the
+  # "honeypot_triggered" hits and count them toward ban decisions.
